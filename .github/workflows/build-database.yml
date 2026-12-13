@@ -18,6 +18,8 @@ jobs:
     timeout-minutes: 355
     steps:
       - uses: actions/checkout@v4
+      - name: Unzip the pipeline
+        run: if [ ! -f pipeline.py ]; then unzip -o scrollodex-database*.zip -x '.github/*'; fi
       - uses: actions/cache/restore@v4
         with:
           path: data/cache.sqlite
