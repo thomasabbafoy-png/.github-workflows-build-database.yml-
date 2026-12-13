@@ -1,0 +1,44 @@
+name: Build database
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: "Sample size per type (0 = full catalogue)"
+        default: "200"
+      stage:
+        description: "discover = count titles only, all = build the database"
+        type: choice
+        options: [all, discover]
+        default: all
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest   # standard runner: free for public repositories
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache/restore@v4
+        with:
+          path: data/cache.sqlite
+          key: cache-${{ inputs.limit }}-${{ github.run_id }}
+          restore-keys: cache-${{ inputs.limit }}-
+      - run: python3 -m unittest -v
+      - run: python3 pipeline.py "$STAGE" --limit "$LIMIT" --max-minutes 320
+        env:
+          LIMIT: ${{ inputs.limit }}
+          STAGE: ${{ inputs.stage }}
+      - uses: actions/cache/save@v4
+        if: always()
+        with:
+          path: data/cache.sqlite
+          key: cache-${{ inputs.limit }}-${{ github.run_id }}
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: scrollodex-database
+          path: |
+            data/scrollodex.sqlite
+            data/report.json
+          if-no-files-found: ignore
+          retention-days: 30
